@@ -2,6 +2,7 @@ import { LatestReceivedGiftsList } from "@/components/admin/latest-received-gift
 import { Metadata } from "next";
 import React from "react";
 import { ReceivedGiftForm } from "@/components/admin/received-gift-form";
+import { ExportButtons } from "@/components/admin/export-buttons";
 import { db } from "@/lib/db";
 import { getReceivedGifts } from "./get-received-gifts";
 
@@ -30,7 +31,10 @@ export default async function ReceivedGiftsPage() {
       {/* Høyre: Siste registreringer */}
       <div className="flex-1">
         <div className="border rounded-lg p-6 bg-white dark:bg-zinc-900 shadow">
-          <h2 className="text-xl font-semibold mb-4">Siste registreringer</h2>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <h2 className="text-xl font-semibold">Siste registreringer</h2>
+            <ExportButtons />
+          </div>
           <LatestReceivedGiftsList gifts={gifts} />
         </div>
       </div>
