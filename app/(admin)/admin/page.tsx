@@ -8,6 +8,7 @@ import {
 
 import { DashboardHeader } from "@/components/admin/dashboard-header";
 import { DashboardShell } from "@/components/admin/dashboard-shell";
+import { ExportButtons } from "@/components/admin/export-buttons";
 import type { Metadata } from "next";
 import { Overview } from "@/components/admin/overview";
 import { RecentReservations } from "@/components/admin/recent-reservations";
@@ -28,7 +29,9 @@ export default async function DashboardPage() {
       <DashboardHeader
         heading="Dashbord"
         description="Oversikt over gave registeret ditt"
-      />
+      >
+        <ExportButtons />
+      </DashboardHeader>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
