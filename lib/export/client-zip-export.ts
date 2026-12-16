@@ -38,8 +38,14 @@ export function canStreamToDisk() {
  * serverens strømmende reserve-rute. Returnerer null om begge feiler.
  */
 function createImageFetcher(signal: AbortSignal) {
-  // Feiler direkte henting pga. CORS, gidder vi ikke prøve igjen for hvert bilde
+  // Slutter å prøve direkte henting ved CORS-feil, eller etter noen feil på
+  // rad (f.eks. 403), så vi ikke dobler antall kall for hvert bilde
+  const MAX_DIRECT_FAILURES = 3;
   let directWorks = true;
+  let directFailures = 0;
+  const directFailed = () => {
+    if (++directFailures >= MAX_DIRECT_FAILURES) directWorks = false;
+  };
 
   return async function fetchImage(img: ExportImage): Promise<Response | null> {
     if (img.url && directWorks) {
@@ -49,7 +55,12 @@ function createImageFetcher(signal: AbortSignal) {
           mode: "cors",
           credentials: "omit",
         });
-        if (res.ok && res.body) return res;
+        if (res.ok && res.body) {
+          directFailures = 0;
+          return res;
+        }
+        res.body?.cancel().catch(() => {});
+        directFailed();
       } catch (err) {
         if (signal.aborted) throw err;
         // TypeError = typisk CORS/nettverk: bruk serveren for resten
@@ -60,6 +71,8 @@ function createImageFetcher(signal: AbortSignal) {
       try {
         const res = await fetch(img.proxyUrl, { signal });
         if (res.ok && res.body) return res;
+        res.body?.cancel().catch(() => {});
+        if (res.status === 404) break; // Finnes ikke: ingen vits å prøve igjen
       } catch (err) {
         if (signal.aborted) throw err;
       }

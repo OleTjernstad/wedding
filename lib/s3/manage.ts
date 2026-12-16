@@ -12,6 +12,16 @@ export const s3Client = new Minio.Client({
   useSSL: env.S3_USE_SSL === "true",
 });
 
+/**
+ * Objektnøkkel uten skråstrek først. `paths.uploads` er "/uploads/", og en
+ * nøkkel som "/uploads/fil.jpg" gjør at minio-js signerer "/bucket//uploads/…",
+ * mens MinIO normaliserer til "/bucket/uploads/…" og avviser signaturen
+ * (SignatureDoesNotMatch). Objektene ligger uansett lagret som "uploads/…".
+ */
+export function objectKey(path: string, fileName: string) {
+  return `${path}${fileName}`.replace(/^\/+/, "");
+}
+
 export async function createBucketIfNotExists(bucketName: string) {
   const bucketExists = await s3Client.bucketExists(bucketName);
   if (!bucketExists) {
@@ -45,7 +55,7 @@ export async function saveFileInBucket({
   }
 
   // Upload image to S3 bucket
-  await s3Client.putObject(bucketName, `${path}${fileName}`, file);
+  await s3Client.putObject(bucketName, objectKey(path, fileName), file);
 }
 
 export async function checkFileExistsInBucket({
@@ -58,7 +68,7 @@ export async function checkFileExistsInBucket({
   path: string;
 }) {
   try {
-    await s3Client.statObject(bucketName, `${path}${fileName}`);
+    await s3Client.statObject(bucketName, objectKey(path, fileName));
   } catch (error) {
     return false;
   }
@@ -75,7 +85,7 @@ export async function getFileFromBucket({
   path: string;
 }) {
   try {
-    return await s3Client.getObject(bucketName, `${path}${fileName}`);
+    return await s3Client.getObject(bucketName, objectKey(path, fileName));
   } catch (error) {
     console.log(error);
   }
@@ -91,7 +101,7 @@ export async function deleteFileFromBucket({
   path: string;
 }) {
   try {
-    await s3Client.removeObject(bucketName, `${path}${fileName}`);
+    await s3Client.removeObject(bucketName, objectKey(path, fileName));
   } catch (error) {
     console.error(error);
     return false;
@@ -115,7 +125,7 @@ export async function createPresignedUrlToUpload({
 
   return await s3Client.presignedPutObject(
     bucketName,
-    `${path}${fileName}`,
+    objectKey(path, fileName),
     expiry
   );
 }
@@ -133,7 +143,7 @@ export async function createPresignedUrlToDownload({
 }) {
   return await s3Client.presignedGetObject(
     bucketName,
-    `${path}${fileName}`,
+    objectKey(path, fileName),
     expiry
   );
 }
